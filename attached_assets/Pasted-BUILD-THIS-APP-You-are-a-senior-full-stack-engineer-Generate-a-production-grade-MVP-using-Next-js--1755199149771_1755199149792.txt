@@ -1,0 +1,209 @@
+BUILD THIS APP
+
+You are a senior full-stack engineer. Generate a production-grade MVP using Next.js 14 (App Router), TypeScript, Tailwind CSS, and Prisma with SQLite (file-based DB). No auth. The app is a “Slido-for-neighborhoods” prototype for San Francisco residents to post and upvote questions for local newsrooms.
+
+Project Name
+
+SF Question Board (MVP)
+
+Core Requirements
+
+Pages/Routes
+
+/ (Home): hero + quick explainer + CTA buttons to “Ask a Question” and “See Questions.”
+
+/ask: form to submit a question.
+
+/feed: list of questions with search, filters, and upvote buttons; shows live-ish counts.
+
+/embed/wordcloud: embeddable, read-only word cloud view (no controls) for iframes.
+
+Data Model (Prisma)
+
+Question { id, text, normalizedText, neighborhood, topicTags (string[]), createdAt, editedAt, score (int), reports (int), status ("active"|"removed") }
+
+Vote { id, questionId, sessionId, createdAt } // sessionId = anonymous cookie/device token
+
+Session { id, createdAt, lastSeenAt } // for anonymous rate limiting
+
+Seed a canonical SF neighborhoods list (e.g., Sunset, Richmond, Tenderloin, SoMa, Mission, Castro, Noe Valley, North Beach, Hayes Valley, Marina, Potrero Hill, Bayview, Bernal Heights, Pacific Heights, Financial District, Presidio, Haight-Ashbury, Dogpatch, Excelsior). Store as a static array.
+
+APIs (Next.js route handlers under /app/api/...)
+
+POST /api/session: returns/sets an anon_session_id cookie (HttpOnly, 90-day).
+
+GET /api/questions: query params: q (search), neighborhood, sort (“trending”|“new”), limit, cursor. Returns keyset-paginated list with nextCursor.
+
+POST /api/questions: body { text, neighborhood }.
+
+Validate 10–240 chars.
+
+Normalize text (lowercase, strip punctuation) to normalizedText.
+
+Dedupe: if cosine similarity ≥ 0.9 with an existing normalizedText, return the existing question instead of creating a new one. Implement a simple similarity using TF-IDF on the fly for MVP (no external service).
+
+Basic content filter: block profanity list (ship a small array), strip emails/phone numbers.
+
+POST /api/votes: body { questionId }. One vote per sessionId per question.
+
+POST /api/report: body { questionId, reason } increments reports (no admin action; just records).
+
+GET /api/wordcloud: returns { tokens: [{ text, weight }...] } computed from the current “active” questions using lightweight keyword extraction (see “Word Cloud” below).
+
+Rate Limiting & Safety (MVP)
+
+Per-session limits:
+
+posting: max 3/min and 20/day
+
+voting: max 15/min
+
+Per-IP basic limiter using an in-memory LRU map (ok for MVP). If over limit, return 429.
+
+Honeypot field on /ask form to deter bots.
+
+Strip PII: redact emails/phones with regex before save.
+
+Ranking & Sorting
+
+Trending score = (votes) / (hours_since_post + 2)^1.5. Store a cached score on write and recalc on vote.
+
+New = reverse chronological.
+
+UX Details
+
+/ask:
+
+textarea with live char count and helper text: “Ask a clear, neutral question about your neighborhood.”
+
+neighborhood selector (dropdown seeded with SF list), default blank.
+
+Similar suggestions: as the user types, show top 3 similar existing questions (based on the same cosine similarity function). Clicking one goes to that question in /feed and briefly highlights it.
+
+Submit = optimistic insert with toast confirmations.
+
+/feed:
+
+controls: search input, neighborhood filter, sort toggle (Trending/New).
+
+list item: question text, neighborhood pill, vote count, “Upvote” button, time since posted, “Report” link.
+
+optimistic upvote updates with disabled button after voting.
+
+keyset pagination (“Load more”).
+
+Live-ish refresh: use SWR with revalidate every 3s; also refetch on window focus.
+
+Accessibility: semantic HTML, focus states, ARIA live region for vote count changes.
+
+I18N: prep for Spanish by keeping strings centralized, but ship English only.
+
+Word Cloud (Client)
+
+Create a minimal tag cloud component (no heavy d3; use CSS scaling).
+
+GET /api/wordcloud returns top ~40 keywords with weights (see below).
+
+Keyword extraction:
+
+tokenize, lowercase, remove stopwords + neighborhoods + common SF terms (e.g., “San,” “Francisco”).
+
+Merge unigrams/bigrams that appear ≥ 2 times across questions (e.g., “street lights”, “car break-ins”).
+
+Weight = frequency * recencyBoost (posts in last 72h get 1.5×).
+
+/embed/wordcloud renders full-width cloud against white background; auto-refresh every 10s; no controls. Provide simple <iframe src=".../embed/wordcloud"> embeddable.
+
+Anonymous Session
+
+On first load, call /api/session from a client effect to set anon_session_id cookie if missing.
+
+Expose a useSessionId() hook to read it (HTTP-only cookie means fetch endpoints attach it server-side; the hook can just reflect “hasSession” for UI).
+
+Styling
+
+Tailwind; neutral, news-y theme.
+
+Components: QuestionCard, VoteButton, FiltersBar, WordCloud, Pills/NeighborhoodPill, EmptyState.
+
+Mobile-first; make feed cards tap-friendly.
+
+Project Structure
+
+/app
+  /api/session/route.ts
+  /api/questions/route.ts        (GET, POST)
+  /api/votes/route.ts            (POST)
+  /api/report/route.ts           (POST)
+  /api/wordcloud/route.ts        (GET)
+  /ask/page.tsx
+  /feed/page.tsx
+  /embed/wordcloud/page.tsx
+  /components/*                  (cards, cloud, forms)
+  /lib/similarity.ts             (TF-IDF + cosine; simple)
+  /lib/keywords.ts               (tokenize, extract, weight)
+  /lib/rateLimit.ts              (in-memory LRU)
+  /lib/neighborhoods.ts          (string[] seed)
+  /lib/strings.ts                (UI copy)
+/prisma/schema.prisma
+
+
+Include seed.ts to pre-insert a few example questions across multiple neighborhoods.
+
+Developer Experience
+
+Scripts:
+
+dev: next dev
+
+db:push: prisma db push
+
+db:seed: ts-node prisma/seed.ts
+
+lint, typecheck
+
+.env only needs DATABASE_URL="file:./dev.db".
+
+Add a short README.md with setup steps: npm i, npx prisma db push, npm run dev.
+
+Testing (lightweight)
+
+Unit tests for:
+
+similarity.ts (two near-dupe strings ≥ 0.9)
+
+rateLimit.ts (caps trigger)
+
+keywords.ts (stopwords removed, bigrams merged)
+
+Use Vitest.
+
+Nice-to-have polish (if quick)
+
+Copy-link on each question.
+
+Neighborhood colored pills.
+
+“Merged from similar” note if a submission resolves to an existing question.
+
+Copy & Microtext
+
+Home hero: “Ask the city what you’ve been wondering.” Sub: “Post questions about your SF neighborhood, upvote what matters, and watch the community’s curiosity take shape.”
+
+Ask placeholder: “e.g., Why were sirens on 19th Ave last night?”
+
+Report link: “Report” (opens modal with reason dropdown: spam, hate, PII, off-topic).
+
+Acceptance Criteria
+
+I can submit a valid question at /ask and immediately see it in /feed.
+
+Upvoting instantly increments the count (optimistic) and persists on refresh.
+
+Search + neighborhood filter + trending/new sort work together.
+
+/embed/wordcloud renders and updates automatically.
+
+Rate limits return 429 with a friendly error message.
+
+All pages responsive and keyboard-navigable.

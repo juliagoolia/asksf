@@ -1,0 +1,43 @@
+export const SF_NEIGHBORHOODS = [
+  "Sunset",
+  "Richmond", 
+  "Tenderloin",
+  "SoMa",
+  "Mission",
+  "Castro",
+  "Noe Valley",
+  "North Beach",
+  "Hayes Valley",
+  "Marina",
+  "Potrero Hill",
+  "Bayview",
+  "Bernal Heights",
+  "Pacific Heights",
+  "Financial District",
+  "Presidio",
+  "Haight-Ashbury",
+  "Dogpatch",
+  "Excelsior"
+];
+
+export const NEIGHBORHOOD_COLORS: Record<string, string> = {
+  "sunset": "bg-orange-100 text-orange-800",
+  "richmond": "bg-green-100 text-green-800",
+  "tenderloin": "bg-red-100 text-red-800",
+  "soma": "bg-purple-100 text-purple-800",
+  "mission": "bg-blue-100 text-blue-800",
+  "castro": "bg-pink-100 text-pink-800",
+  "noe valley": "bg-yellow-100 text-yellow-800",
+  "north beach": "bg-teal-100 text-teal-800",
+  "hayes valley": "bg-indigo-100 text-indigo-800",
+  "marina": "bg-cyan-100 text-cyan-800",
+  "potrero hill": "bg-emerald-100 text-emerald-800",
+  "bayview": "bg-slate-100 text-slate-800",
+  "bernal heights": "bg-rose-100 text-rose-800",
+  "pacific heights": "bg-violet-100 text-violet-800",
+  "financial district": "bg-gray-100 text-gray-800",
+  "presidio": "bg-lime-100 text-lime-800",
+  "haight-ashbury": "bg-fuchsia-100 text-fuchsia-800",
+  "dogpatch": "bg-amber-100 text-amber-800",
+  "excelsior": "bg-sky-100 text-sky-800"
+};
